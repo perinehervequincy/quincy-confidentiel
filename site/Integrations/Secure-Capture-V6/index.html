@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy"
+content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Quincy Confidentiel</title>
+<link rel="stylesheet" href="secure-capture.css">
+</head>
+<body>
+
+<main>
+
+<header>
+    <h1>QUINCY CONFIDENTIEL</h1>
+    <p>Privacy Engine - OCR + Intelligence artificielle locale</p>
+</header>
+
+<section class="toolbar">
+
+    <label class="button">
+        Importer une image
+        <input id="fileInput" type="file"
+            accept="image/png,image/jpeg,image/webp">
+    </label>
+
+    <button id="demoButton">
+        Capture fictive de test
+    </button>
+
+    <button id="analyseButton" disabled>
+        Analyser et proteger
+    </button>
+
+    <button id="clearButton">
+        Effacer
+    </button>
+
+</section>
+
+<p class="hint">
+    Vous pouvez aussi coller une capture avec Ctrl+V.
+</p>
+
+<p id="status" role="status" aria-live="polite">
+    En attente d'une image.
+</p>
+
+<progress id="progress" max="100" value="0"></progress>
+
+<section class="images">
+
+    <article>
+        <h2>Capture originale</h2>
+        <canvas id="original"></canvas>
+    </article>
+
+    <article>
+        <h2>Capture protegee</h2>
+        <canvas id="protected"></canvas>
+    </article>
+
+</section>
+
+<section class="stats">
+
+    <article>
+        <strong>33</strong>
+        <span>Regles de detection</span>
+    </article>
+
+    <article>
+        <strong id="detected">0</strong>
+        <span>Informations detectees</span>
+    </article>
+
+    <article>
+        <strong id="regions">0</strong>
+        <span>Zones masquees</span>
+    </article>
+
+    <article>
+        <strong id="confidence">0</strong>
+        <span>Mots OCR peu fiables</span>
+    </article>
+
+</section>
+
+<section class="manual-panel">
+
+    <h2>Masquage manuel complementaire</h2>
+
+    <button id="manualToggle"
+        aria-pressed="false" disabled>
+        Ajouter un masquage manuel
+    </button>
+
+    <button id="manualUndo" disabled>
+        Annuler le dernier masque
+    </button>
+
+    <p>
+        Zones manuelles :
+        <strong id="manualCount">0</strong>
+    </p>
+
+    <p class="hint">
+        Activez le mode manuel puis dessinez
+        un rectangle sur la capture protegee.
+        Les masques automatiques restent conserves.
+    </p>
+
+</section>
+<section class="review">
+    <h2>Protection des visages</h2>
+    <p>
+        Visages detectes :
+        <strong id="faceCount">0</strong>
+    </p>
+    <p id="visionStatus">
+        Analyse visuelle en attente.
+    </p>
+</section>
+<section class="review">
+    <h2>Controle de confidentialite</h2>
+    <p>
+        Le masquage automatique peut manquer certaines
+        informations. Examinez toute la capture.
+    </p>
+    <p>
+        Une seconde analyse et une validation humaine
+        sont obligatoires avant tout export.
+    </p>
+</section>
+
+<section class="review" id="exportPanel">
+
+    <h2>Validation de confidentialite</h2>
+
+    <p id="securityStatus" role="status" aria-live="polite">
+        Controle de securite en attente.
+    </p>
+
+    <button id="verifyButton" disabled>
+        Verifier la capture protegee
+    </button>
+
+    <p>
+        Informations residuelles :
+        <strong id="residualCount">-</strong>
+    </p>
+
+    <p>
+        <label>
+            <input type="checkbox"
+                id="humanValidation" disabled>
+            J'ai examine toute la capture protegee
+            et verifie les informations confidentielles.
+        </label>
+    </p>
+
+    <button id="exportButton" disabled>
+        Exporter en PNG
+    </button>
+
+    <button id="copyButton" disabled>
+        Copier la capture protegee
+    </button>
+
+    <p class="hint">
+        Toute modification des masques annule
+        la validation precedente.
+        La detection automatique ne garantit pas
+        une anonymisation exhaustive.
+    </p>
+
+</section>
+
+<footer>
+    Quincy Reboot - Quincy Privacy Engine
+</footer>
+
+</main>
+
+<script src="../../Vendor/Tesseract/tesseract.min.js"></script>
+<script type="module" src="secure-capture.mjs?v=20261205-191510"></script>
+
+</body>
+</html>

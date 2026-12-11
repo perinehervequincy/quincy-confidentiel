@@ -1,0 +1,16 @@
+﻿{
+    "repository":  "onnx-community/multilang-pii-ner-ONNX",
+    "revision":  "730c579658f8258600cc8a069b2fad1615289201",
+    "declared_license":  "mit",
+    "transformers_version":  "4.3.2",
+    "dtype":  "q8",
+    "downloaded_at":  "2026-12-05T18:03:18.1630752+01:00",
+    "files":  [
+                  "config.json",
+                  "tokenizer.json",
+                  "tokenizer_config.json",
+                  "onnx/model_quantized.onnx",
+                  "README.md",
+                  "special_tokens_map.json"
+              ]
+}

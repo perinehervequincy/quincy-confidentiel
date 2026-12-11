@@ -1,0 +1,31 @@
+name: Publier Quincy Confidentiel
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Reconstituer et verifier le modele
+        run: |
+          mkdir -p site/Models/NLP/multilang-pii-ner/onnx
+          cat model-parts/part-* > site/Models/NLP/multilang-pii-ner/onnx/model_quantized.onnx
+          echo '1d02f3829ad90d95dea5e64d35f5528f96d7b223c1e056a96075c6229a484356  site/Models/NLP/multilang-pii-ner/onnx/model_quantized.onnx' | sha256sum -c -
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
