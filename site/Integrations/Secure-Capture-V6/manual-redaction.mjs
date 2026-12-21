@@ -245,12 +245,49 @@ export function createManualRedaction(canvas, onChange) {
         refresh();
     }
 
+    // Repère visuel indépendant des pixels du canvas et de l'export.
+    function showSelection(mask) {
+        for (const id of ["originalSelection", "protectedSelection"]) {
+            const outline = document.getElementById(id);
+            if (!outline) continue;
+            outline.hidden = !mask || !baseline || !canvas.width || !canvas.height;
+            if (outline.hidden) continue;
+            const b = mask.bbox;
+            outline.style.left = 100 * b.x0 / canvas.width + "%";
+            outline.style.top = 100 * b.y0 / canvas.height + "%";
+            outline.style.width = 100 * (b.x1 - b.x0) / canvas.width + "%";
+            outline.style.height = 100 * (b.y1 - b.y0) / canvas.height + "%";
+        }
+    }
+
+    function displayType(type) {
+        const labels = {
+            NER_GIVENNAME: "Prénom", NER_SURNAME: "Nom", NER_NAME_CANDIDATE: "Nom détecté à vérifier",
+            NER_LASTNAME: "Nom", NER_FIRSTNAME: "Prénom",
+            NER_EMAIL: "Adresse e-mail", EMAIL: "Adresse e-mail",
+            NER_USERNAME: "Identifiant", USERNAME: "Identifiant",
+            PASSWORD: "Mot de passe", NER_PASSWORD: "Mot de passe",
+            MFA: "Code MFA", MFA_CODE: "Code MFA",
+            IP: "Adresse IP", IP_ADDRESS: "Adresse IP", IPADDRESS: "Adresse IP",
+            FACE: "Visage", MANUEL: "Masque manuel",
+            PHONE: "Téléphone", PHONE_NUMBER: "Téléphone"
+        };
+        return labels[String(type).toUpperCase()] || type;
+    }
+
     function selectMask(id) {
 
         selected = id;
         enabled = false;
 
         controls();
+        const row = list.querySelector(".mask-selected");
+        if (row) {
+            const bounds = list.getBoundingClientRect();
+            const r = row.getBoundingClientRect();
+            if (r.top < bounds.top) list.scrollTop -= bounds.top - r.top;
+            else if (r.bottom > bounds.bottom) list.scrollTop += r.bottom - bounds.bottom;
+        }
     }
 
     function controls() {
@@ -277,6 +314,7 @@ export function createManualRedaction(canvas, onChange) {
             "manual-active", enabled
         );
 
+        const previousScroll = list.scrollTop;
         list.replaceChildren();
         editor.replaceChildren();
 
@@ -291,12 +329,14 @@ export function createManualRedaction(canvas, onChange) {
 
             const label =
                 "#" + mask.id + " - " +
-                mask.type + " - " +
-                (mask.active ? "Actif" : "Retire");
+                displayType(mask.type) + " - " +
+                (mask.active ? "Actif" : "Retiré");
 
-            button(label, row, () => {
+            const selectButton = button(label, row, () => {
                 selectMask(mask.id);
             });
+            selectButton.className = "mask-label";
+            selectButton.setAttribute("aria-pressed", String(mask.id === selected));
 
             const action = button(
                 mask.active ? "Retirer" : "Restaurer",
@@ -308,10 +348,12 @@ export function createManualRedaction(canvas, onChange) {
                 mask.active && !canEdit(mask);
         }
 
+        list.scrollTop = previousScroll;
         const mask = masks.find(
             m => m.id === selected
         );
 
+        showSelection(mask);
         if (!mask) return;
 
         el(

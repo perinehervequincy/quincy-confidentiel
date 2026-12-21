@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy"
 content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Quincy Confidentiel</title>
-<link rel="stylesheet" href="secure-capture.css">
+<link rel="stylesheet" href="secure-capture.css?v=20261221-flexible2">
 </head>
 <body>
 
@@ -46,23 +46,77 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
 </p>
 
 <p id="status" role="status" aria-live="polite">
-    En attente d'une image.
+    Vous pouvez maintenant importer et protéger vos images et vos photos.
 </p>
 
-<progress id="progress" max="100" value="0"></progress>
+<div class="progress-details">
+    <span id="analysisStage">En attente d'une image</span>
+    <span id="analysisTime"></span>
+</div>
+<progress id="progress" max="100" value="0" aria-label="Progression de l'analyse"></progress>
+<p id="analysisHint" class="hint" hidden></p>
 
-<section class="images">
+<section class="workspace" aria-label="Espace de protection des images">
 
-    <article>
-        <h2>Capture originale</h2>
-        <canvas id="original"></canvas>
-    </article>
+<div class="image-workspace">
+    <div class="image-tools">
+        <h2>Comparer les images</h2>
+        <label for="imageZoom">Zoom</label>
+        <select id="imageZoom">
+            <option value="100">100 %</option>
+            <option value="125">125 %</option>
+            <option value="150">150 %</option>
+            <option value="200">200 %</option>
+            <option value="300">300 %</option>
+        </select>
+    </div>
+    <section class="images" id="imageComparison" data-zoom="100">
+        <article>
+            <h2>Image originale</h2>
+            <div class="image-viewport" tabindex="0" aria-label="Image originale, défilement">
+                <div class="image-stage">
+                    <canvas id="original"></canvas>
+                    <div class="selection-outline" id="originalSelection" hidden aria-hidden="true"></div>
+                </div>
+            </div>
+        </article>
+        <article>
+            <h2>Image protégée</h2>
+            <div class="image-viewport" tabindex="0" aria-label="Image protégée, défilement">
+                <div class="image-stage">
+                    <canvas id="protected"></canvas>
+                    <div class="selection-outline" id="protectedSelection" hidden aria-hidden="true"></div>
+                </div>
+            </div>
+        </article>
+    </section>
+</div>
 
-    <article>
-        <h2>Capture protegee</h2>
-        <canvas id="protected"></canvas>
-    </article>
+<section class="manual-panel">
 
+    <h2>Masquage manuel complémentaire</h2>
+
+    <button id="manualToggle"
+        aria-pressed="false" disabled>
+        Ajouter un masquage manuel
+    </button>
+
+    <button id="manualUndo" disabled>
+        Annuler le dernier masque
+    </button>
+
+    <p>
+        Zones manuelles :
+        <strong id="manualCount">0</strong>
+    </p>
+
+    <p class="hint">
+        Activez le mode manuel puis dessinez
+        un rectangle sur l'image protégée.
+        En mode Strict, les masques automatiques restent protégés.
+    </p>
+
+</section>
 </section>
 
 <section class="stats">
@@ -89,31 +143,6 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
 
 </section>
 
-<section class="manual-panel">
-
-    <h2>Masquage manuel complementaire</h2>
-
-    <button id="manualToggle"
-        aria-pressed="false" disabled>
-        Ajouter un masquage manuel
-    </button>
-
-    <button id="manualUndo" disabled>
-        Annuler le dernier masque
-    </button>
-
-    <p>
-        Zones manuelles :
-        <strong id="manualCount">0</strong>
-    </p>
-
-    <p class="hint">
-        Activez le mode manuel puis dessinez
-        un rectangle sur la capture protegee.
-        Les masques automatiques restent conserves.
-    </p>
-
-</section>
 <section class="review">
     <h2>Protection des visages</h2>
     <p>
@@ -186,7 +215,7 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
 </main>
 
 <script src="../../Vendor/Tesseract/tesseract.min.js"></script>
-<script type="module" src="secure-capture.mjs?v=20261205-191510"></script>
+<script type="module" src="secure-capture.mjs?v=20261221-flexible2"></script>
 
 </body>
 </html>

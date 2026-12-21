@@ -6,7 +6,7 @@ import {
 
 import {
     createManualRedaction
-} from "./manual-redaction.mjs?v=20261205-191249";
+} from "./manual-redaction.mjs?v=20261221-flexible2";
 
 import {
     extractOCRWords,
@@ -39,6 +39,38 @@ const MAX_FILE_SIZE = 20000000;
 function status(message) {
     $("status").textContent = message;
 }
+
+let analysisTimer = null;
+let analysisStarted = 0;
+
+function showPhase(step, title, value, hint = "") {
+    $("analysisStage").textContent = step ? "Étape " + step + "/6 — " + title : title;
+    $("analysisHint").textContent = hint;
+    $("analysisHint").hidden = !hint;
+    if (value === null) $("progress").removeAttribute("value");
+    else $("progress").value = value;
+}
+
+function stopAnalysisClock() {
+    if (analysisTimer !== null) clearInterval(analysisTimer);
+    analysisTimer = null;
+}
+
+function startAnalysisClock() {
+    stopAnalysisClock();
+    analysisStarted = performance.now();
+    const update = () => {
+        const elapsed = Math.floor((performance.now() - analysisStarted) / 1000);
+        $("analysisTime").textContent = "Temps écoulé : " +
+            Math.floor(elapsed / 60) + " min " + String(elapsed % 60).padStart(2, "0") + " s";
+    };
+    update();
+    analysisTimer = setInterval(update, 1000);
+}
+
+$("imageZoom").addEventListener("change", () => {
+    $("imageComparison").dataset.zoom = $("imageZoom").value;
+});
 
 function controls() {
     $("analyseButton").disabled = busy || !hasImage;
@@ -488,7 +520,8 @@ function resetResults() {
     $("detected").textContent = "0";
     $("regions").textContent = "0";
     $("confidence").textContent = "0";
-    $("progress").value = 0;
+    showPhase(0, "En attente d'une analyse", 0);
+    $("analysisTime").textContent = "";
 }
 
 function clearAll() {
@@ -504,7 +537,7 @@ function clearAll() {
     resetResults();
     controls();
 
-    status("En attente d'une image.");
+    status("Vous pouvez maintenant importer et protéger vos images et vos photos.");
 }
 
 async function loadImage(file) {
@@ -615,7 +648,7 @@ function createDemo() {
     status("Capture fictive prete pour analyse.");
 }
 
-async function createWorker() {
+async function createWorker(trackProgress = false) {
 
     const base = new URL("../../", import.meta.url);
 
@@ -641,12 +674,12 @@ async function createWorker() {
 
             logger: message => {
 
-                if (busy &&
+                if (trackProgress && busy &&
                     message.status === "recognizing text" &&
                     Number.isFinite(message.progress)) {
 
                     $("progress").value =
-                        Math.round(message.progress * 100);
+                        10 + Math.round(Math.max(0, Math.min(1, message.progress)) * 30);
                 }
             },
 
@@ -667,14 +700,17 @@ async function analyse() {
 
     controls();
     resetResults();
+    startAnalysisClock();
 
     try {
 
-        status("Initialisation OCR local...");
+        showPhase(1, "Initialisation OCR local", null);
+        status("Initialisation du moteur de reconnaissance de texte…");
 
-        worker = await createWorker();
+        worker = await createWorker(true);
 
-        status("Reconnaissance du texte...");
+        showPhase(2, "Reconnaissance du texte", 10);
+        status("Reconnaissance du texte…");
 
         const result = await worker.recognize(
             original,
@@ -689,13 +725,16 @@ async function analyse() {
 
         const words = extractOCRWords(result.data);
 
-        status("Chargement de l intelligence artificielle locale...");
+        showPhase(3, "Chargement de l’intelligence artificielle locale", null,
+            "Durée indicative : environ 2 minutes, parfois davantage selon votre ordinateur. Merci de patienter.");
+        status("Chargement de l’intelligence artificielle locale…");
 
         const classifier = await getLocalClassifier();
 
         if (currentGeneration !== generation) return;
 
-        status("Detection IA des informations sensibles...");
+        showPhase(4, "Détection des informations sensibles", 60);
+        status("Intelligence artificielle prête ! Détection des informations sensibles…");
 
         const scan = await mapSensitiveRegions(
             words,
@@ -707,12 +746,14 @@ async function analyse() {
         $("visionStatus").textContent =
             "Initialisation du detecteur local...";
 
-        status("Detection locale des visages...");
+        showPhase(5, "Détection des visages", 80);
+        status("Détection locale des visages…");
 
         const vision = await detectFaces(original);
 
         if (currentGeneration !== generation) return;
 
+        showPhase(6, "Application des protections", 95);
         const allRegions = [
             ...scan.regions,
             ...vision.regions
@@ -765,7 +806,7 @@ async function analyse() {
         $("confidence").textContent =
             String(scan.low_confidence_words);
 
-        $("progress").value = 100;
+        showPhase(0, "Traitement terminé — vérification visuelle obligatoire", 100);
 
         if (!scan.nlp_complete) {
 
@@ -798,6 +839,7 @@ async function analyse() {
 
         resetResults();
 
+        showPhase(0, "Analyse interrompue", 0);
         status(
             "Analyse interrompue. " +
             "Aucune image protegee valide."
@@ -805,6 +847,7 @@ async function analyse() {
 
     } finally {
 
+        stopAnalysisClock();
         if (worker) {
 
             try {
@@ -853,6 +896,7 @@ $("clearButton").addEventListener("click", clearAll);
 
 window.addEventListener("pagehide", () => {
 
+    stopAnalysisClock();
     manual.reset();
 
     generation++;
