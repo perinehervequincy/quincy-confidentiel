@@ -1,4 +1,4 @@
-import { mapSensitiveRegions as verifyOCRRegions } from "./Verification/OCR/ocr-hybrid-v5.mjs";
+import { mapSensitiveRegions as verifyOCRRegions } from "./Verification/OCR/ocr-hybrid-v7.mjs?v=20261224-v7b";
 import { getLocalClassifier } from "./local-ai.mjs";
 import {
     detectFaces
@@ -6,16 +6,19 @@ import {
 
 import {
     createManualRedaction
-} from "./manual-redaction.mjs?v=20261221-flexible2";
+} from "./manual-redaction.mjs?v=20261224-v7b";
 
 import {
     extractOCRWords,
     mapSensitiveRegions
-} from "../../OCR/ocr-hybrid-v5.mjs";
+} from "../../OCR/ocr-hybrid-v7.mjs?v=20261224-v7b";
 
 import {
     redactPixels
 } from "../../Core/Redaction/image-redactor.mjs";
+
+import { labelFor, renderFindings } from "./capture-utils.mjs?v=20261224-v7b";
+import { setupTextMode } from "./text-mode.mjs?v=20261224-v7b";
 
 const $ = id => document.getElementById(id);
 
@@ -29,6 +32,7 @@ const originalCtx = original.getContext(
 const protectedCtx = protectedCanvas.getContext("2d");
 
 let worker = null;
+let trackOCRProgress = false;
 let busy = false;
 let hasImage = false;
 let generation = 0;
@@ -73,6 +77,7 @@ $("imageZoom").addEventListener("change", () => {
 });
 
 function controls() {
+    $("modeText").disabled = busy;
     $("analyseButton").disabled = busy || !hasImage;
     $("fileInput").disabled = busy;
     $("demoButton").disabled = busy;
@@ -133,7 +138,7 @@ function invalidateReview() {
     $("residualCount").textContent = "-";
 
     securityMessage(
-        "Nouvelle verification obligatoire."
+        "Nouvelle vérification obligatoire."
     );
 
     exportControls();
@@ -174,7 +179,7 @@ async function verifyProtectedCapture() {
 
     const snapshot = document.createElement("canvas");
 
-    let verificationWorker = null;
+    
     let ocrCanvas = null;
 
     try {
@@ -252,13 +257,7 @@ async function verifyProtectedCapture() {
             "Seconde analyse OCR et IA en cours..."
         );
 
-        verificationWorker = await createWorker();
-
-        const result = await verificationWorker.recognize(
-            ocrCanvas,
-            {},
-            { text: true, blocks: true }
-        );
+        const result = await recognizeLocal(ocrCanvas, false);
 
         const words = extractOCRWords(result.data);
 
@@ -278,44 +277,36 @@ async function verifyProtectedCapture() {
         }
 
         
-// QUINCY_RESIDUAL_DIAGNOSTIC
-
-        const diagnostic = {
-            ocr_normalized: true,
-            nlp_complete: scan.nlp_complete,
-            ocr_empty: scan.ocr_empty,
-            ocr_words: scan.word_count,
-            low_confidence_words: scan.low_confidence_words,
-            text_detections: scan.detected_count,
-            face_detections: vision.face_count,
-            regions: [
-                ...scan.regions,
-                ...vision.regions
-            ].map(region => ({
-                type: region.type,
-                severity: region.severity,
-                bbox: region.bbox
-            }))
-        };
-
-        console.info(
-            "[QUINCY V6 DIAGNOSTIC]",
-            JSON.stringify(diagnostic, null, 2)
-        );
-
-        let panel = document.getElementById(
-            "residualDiagnostic"
-        );
-
-        if (!panel) {
-            panel = document.createElement("pre");
-            panel.id = "residualDiagnostic";
-            $("exportPanel").appendChild(panel);
+// QUINCY_RESIDUAL_DIAGNOSTIC — no raw secrets in logs
+        const panel = document.createElement("section");
+        panel.id = "residualDiagnostic";
+        const title = document.createElement("h3");
+        title.textContent = "Résultat de la vérification";
+        panel.append(title);
+        const summary = document.createElement("p");
+        summary.textContent = "Mots reconnus : " + scan.word_count +
+            " | mots peu fiables : " + scan.low_confidence_words +
+            " | analyse IA : " + (scan.nlp_complete ? "terminée" : "incomplète");
+        panel.append(summary);
+        const results = [...scan.regions, ...vision.regions];
+        const list = document.createElement("div");
+        list.className = "findings-list";
+        if (results.length) {
+            const reveal = document.createElement("button");
+            reveal.type = "button";
+            reveal.textContent = "Afficher les valeurs résiduelles";
+            reveal.setAttribute("aria-pressed", "false");
+            reveal.addEventListener("click", () => {
+                const show = reveal.getAttribute("aria-pressed") !== "true";
+                reveal.setAttribute("aria-pressed", String(show));
+                reveal.textContent = show ? "Masquer les valeurs résiduelles" : "Afficher les valeurs résiduelles";
+                renderFindings(list, results, show);
+            });
+            panel.append(reveal);
         }
-
-        panel.textContent = JSON.stringify(
-            diagnostic, null, 2
-        );
+        renderFindings(list, results, false);
+        panel.append(list);
+        $("exportPanel").appendChild(panel);
 
         const residual =
             scan.detected_count + vision.face_count;
@@ -330,7 +321,9 @@ async function verifyProtectedCapture() {
         ) {
 
             securityMessage(
-                "Controle incertain ou incomplet. Export bloque.",
+                !scan.nlp_complete ? "Analyse IA incomplète. Relancez la vérification."
+                : scan.ocr_empty ? "Aucun texte reconnu sur l’image protégée : le contrôle automatique reste incertain, export bloqué."
+                : scan.low_confidence_words + " mot(s) mal reconnu(s). Masquez les zones illisibles ou améliorez la qualité de l’image, puis réessayez.",
                 "blocked"
             );
 
@@ -374,7 +367,7 @@ async function verifyProtectedCapture() {
             "MASK_EDIT_IN_PROGRESS",
             "CAPTURE_MODIFIED",
             "PNG_ENCODING_FAILED",
-            "ENGINE_CLOSED"
+            "ENGINE_CLOSED", "OCR_INIT_TIMEOUT", "OCR_TIMEOUT"
         ];
 
         const errorCode = knownCodes.includes(error?.message)
@@ -386,17 +379,22 @@ async function verifyProtectedCapture() {
                     : "UNKNOWN_ERROR";
 
         securityMessage(
-            "Export bloque - Code : " + errorCode,
+            ({
+                INVALID_MASK: "Zone de masquage invalide. Corrigez sa taille et relancez la vérification.",
+                MASK_NOT_OPAQUE: "Un masque ne couvre pas entièrement ses pixels. Restaurez les protections puis réessayez.",
+                MASK_EDIT_IN_PROGRESS: "Terminez le dessin du masque, puis relancez la vérification.",
+                CAPTURE_MODIFIED: "Image modifiée pendant la vérification. Cliquez à nouveau sur Vérifier.",
+                PNG_ENCODING_FAILED: "Création du PNG impossible. Réessayez.",
+                OCR_INIT_TIMEOUT: "Initialisation OCR trop longue. Le moteur a été réinitialisé ; réessayez.",
+                OCR_TIMEOUT: "L’OCR ne répond plus. Le moteur a été réinitialisé ; réessayez.",
+                ENGINE_CLOSED: "Moteur fermé. Rechargez la page."
+            })[errorCode] || "Vérification interrompue. Réessayez. (" + errorCode + ")",
             "blocked"
         );
 
     } finally {
 
-        if (verificationWorker) {
-            try {
-                await verificationWorker.terminate();
-            } catch {}
-        }
+        
 
         if (ocrCanvas) {
             ocrCanvas.width = 1;
@@ -524,7 +522,8 @@ function resetResults() {
     $("analysisTime").textContent = "";
 }
 
-function clearAll() {
+function clearAll(release = true) {
+    if (release) releaseOCR();
 
     generation++;
     hasImage = false;
@@ -544,7 +543,7 @@ async function loadImage(file) {
 
     if (busy) return;
 
-    clearAll();
+    clearAll(false);
 
     if (!file ||
         !["image/png", "image/jpeg", "image/webp"]
@@ -601,11 +600,39 @@ async function loadImage(file) {
     }
 }
 
+function deadline(promise, ms, code) {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(code)), ms);
+    })]).finally(() => clearTimeout(timer));
+}
+function releaseOCR() {
+    const old = worker;
+    worker = null;
+    if (old) Promise.resolve().then(() => old.terminate()).catch(() => {});
+}
+async function recognizeLocal(canvas, trackProgress) {
+    trackOCRProgress = trackProgress;
+    try {
+        if (!worker) {
+            const pending = createWorker();
+            let expired = false;
+            pending.then(w => { if (expired) Promise.resolve().then(() => w.terminate()).catch(() => {}); }, () => {});
+            try { worker = await deadline(pending, 240000, "OCR_INIT_TIMEOUT"); }
+            catch (e) { expired = true; throw e; }
+        }
+        return await deadline(worker.recognize(canvas, {}, {text:true, blocks:true}), 240000, "OCR_TIMEOUT");
+    } catch (e) {
+        releaseOCR();
+        throw e;
+    } finally { trackOCRProgress = false; }
+}
+
 function createDemo() {
 
     if (busy) return;
 
-    clearAll();
+    clearAll(false);
 
     original.width = 1100;
     original.height = 680;
@@ -648,7 +675,7 @@ function createDemo() {
     status("Capture fictive prete pour analyse.");
 }
 
-async function createWorker(trackProgress = false) {
+async function createWorker() {
 
     const base = new URL("../../", import.meta.url);
 
@@ -674,7 +701,7 @@ async function createWorker(trackProgress = false) {
 
             logger: message => {
 
-                if (trackProgress && busy &&
+                if (trackOCRProgress && busy &&
                     message.status === "recognizing text" &&
                     Number.isFinite(message.progress)) {
 
@@ -707,19 +734,12 @@ async function analyse() {
         showPhase(1, "Initialisation OCR local", null);
         status("Initialisation du moteur de reconnaissance de texte…");
 
-        worker = await createWorker(true);
+        
 
         showPhase(2, "Reconnaissance du texte", 10);
         status("Reconnaissance du texte…");
 
-        const result = await worker.recognize(
-            original,
-            {},
-            {
-                text: true,
-                blocks: true
-            }
-        );
+        const result = await recognizeLocal(original, true);
 
         if (currentGeneration !== generation) return;
 
@@ -841,23 +861,13 @@ async function analyse() {
 
         showPhase(0, "Analyse interrompue", 0);
         status(
-            "Analyse interrompue. " +
-            "Aucune image protegee valide."
+            "Analyse interrompue. Vous pouvez relancer l’analyse. Aucune image protégée valide."
         );
 
     } finally {
 
         stopAnalysisClock();
-        if (worker) {
-
-            try {
-                await worker.terminate();
-            } catch {
-                // Aucun contenu confidentiel journalise.
-            }
-
-            worker = null;
-        }
+        
 
         busy = false;
         controls();
@@ -873,7 +883,7 @@ $("fileInput").addEventListener("change", event => {
 
 document.addEventListener("paste", event => {
 
-    if (busy) return;
+    if (busy || textMode.isBusy()) return;
 
     const item = Array.from(
         event.clipboardData?.items ?? []
@@ -886,13 +896,45 @@ document.addEventListener("paste", event => {
 
         event.preventDefault();
 
+        selectMode(false);
         loadImage(item.getAsFile());
     }
 });
 
+const textMode = setupTextMode({ getClassifier: getLocalClassifier, imageBusy: () => busy });
+function selectMode(text) {
+    if (busy || textMode.isBusy()) return;
+    $("imageMode").hidden = text;
+    $("textMode").hidden = !text;
+    $("modeImage").setAttribute("aria-pressed", String(!text));
+    $("modeText").setAttribute("aria-pressed", String(text));
+    if (text) textMode.focus();
+}
+$("modeImage").addEventListener("click", () => selectMode(false));
+$("modeText").addEventListener("click", () => selectMode(true));
+document.addEventListener("paste", event => {
+    if (busy || textMode.isBusy() || event.defaultPrevented) return;
+    if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
+    const value = event.clipboardData?.getData("text/plain");
+    if (value) { event.preventDefault(); selectMode(true); textMode.append(value); }
+});
+document.addEventListener("dragover", event => {
+    if (Array.from(event.dataTransfer?.types || []).includes("Files")) event.preventDefault();
+});
+document.addEventListener("drop", event => {
+    if (!event.dataTransfer?.files?.length) return;
+    event.preventDefault();
+    if (busy || textMode.isBusy()) return;
+    if (event.dataTransfer.files.length !== 1) { status("Importez un seul fichier à la fois."); return; }
+    const file = event.dataTransfer.files[0];
+    if (["image/png","image/jpeg","image/webp"].includes(file.type)) { selectMode(false); loadImage(file); }
+    else { selectMode(true); textMode.importDocument(file); }
+});
 $("demoButton").addEventListener("click", createDemo);
 $("analyseButton").addEventListener("click", analyse);
 $("clearButton").addEventListener("click", clearAll);
+
+window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 
 window.addEventListener("pagehide", () => {
 
@@ -907,7 +949,7 @@ window.addEventListener("pagehide", () => {
     protectedCanvas.width = 1;
     protectedCanvas.height = 1;
 
-    worker?.terminate().catch(() => {});
+    releaseOCR();
 });
 
 clearAll();

@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy"
 content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Quincy Confidentiel</title>
-<link rel="stylesheet" href="secure-capture.css?v=20261221-flexible2">
+<link rel="stylesheet" href="secure-capture.css?v=20261224-v7b">
 </head>
 <body>
 
@@ -19,6 +19,12 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
     <p>Privacy Engine - OCR + Intelligence artificielle locale</p>
 </header>
 
+<p class="notice" role="note">⏳ La première utilisation peut prendre environ 2 minutes, parfois davantage : les moteurs locaux s’initialisent. Les analyses suivantes sont généralement plus rapides. Vos documents restent dans votre navigateur.</p>
+<div class="toolbar" aria-label="Mode de travail">
+    <button id="modeImage" type="button" aria-pressed="true">Images et captures</button>
+    <button id="modeText" type="button" aria-pressed="false">Texte et documents</button>
+</div>
+<section id="imageMode">
 <section class="toolbar">
 
     <label class="button">
@@ -42,7 +48,7 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
 </section>
 
 <p class="hint">
-    Vous pouvez aussi coller une capture avec Ctrl+V.
+    Vous pouvez aussi coller une capture avec Ctrl+V ou glisser une image sur la page.
 </p>
 
 <p id="status" role="status" aria-live="polite">
@@ -208,6 +214,39 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
 
 </section>
 
+</section>
+<section id="textMode" hidden aria-label="Protection des textes et documents">
+    <div class="review">
+        <h2>Texte à protéger</h2>
+        <div class="toolbar" id="textDrop">
+            <label class="button">Importer un document
+                <input id="documentInput" type="file" accept=".txt,.csv,.tsv,.log,.json,.xml,.md,.ini,.cfg,.yaml,.yml,.pdf,.docx">
+            </label>
+            <button id="textClear" type="button">Effacer</button>
+        </div>
+        <p class="hint">Collez avec Ctrl+V, saisissez votre texte ou glissez un fichier. TXT, CSV, LOG, JSON, XML, PDF textuel, DOCX et autres textes. Importation de texte uniquement : images incorporées, mise en page et métadonnées ne sont pas exportées. PDF scannés non pris en charge dans ce mode.</p>
+        <label for="textOriginal">Texte original</label>
+        <textarea id="textOriginal" rows="10" spellcheck="false" autocomplete="off" placeholder="Écrivez ou collez votre texte ici…"></textarea>
+        <button id="textAnalyse" type="button" disabled>Analyser et protéger le texte</button>
+        <p id="textStatus" role="status" aria-live="polite">En attente d’un texte ou d’un document.</p>
+    </div>
+    <div class="review">
+        <h2>Informations à masquer</h2>
+        <button id="textReveal" type="button" aria-pressed="false" disabled>Afficher les valeurs originales</button>
+        <div id="textFindings" class="findings-list"></div>
+        <h2>Texte protégé</h2>
+        <label for="textProtected">Résultat modifiable : vous pouvez compléter les masques manuellement.</label>
+        <textarea id="textProtected" rows="10" spellcheck="false" autocomplete="off" disabled></textarea>
+        <button id="textVerify" type="button" disabled>Vérifier le texte protégé</button>
+        <div id="textResidual" class="findings-list"></div>
+        <p><label><input id="textHuman" type="checkbox" disabled> J’ai examiné l’intégralité du résultat et vérifié les données confidentielles.</label></p>
+        <div class="toolbar">
+            <button id="textCopy" type="button" disabled>Copier le texte protégé</button>
+            <button id="textExport" type="button" disabled>Exporter en TXT</button>
+        </div>
+        <p class="hint">Les valeurs originales ne sont jamais ajoutées à l’export. La détection automatique peut se tromper : relisez toujours le résultat.</p>
+    </div>
+</section>
 <footer>
     Quincy Reboot - Quincy Privacy Engine
 </footer>
@@ -215,7 +254,7 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
 </main>
 
 <script src="../../Vendor/Tesseract/tesseract.min.js"></script>
-<script type="module" src="secure-capture.mjs?v=20261221-flexible2"></script>
+<script type="module" src="secure-capture.mjs?v=20261224-v7b"></script>
 
 </body>
 </html>

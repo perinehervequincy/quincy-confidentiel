@@ -1,3 +1,5 @@
+import { labelFor } from "./capture-utils.mjs?v=20261224-v7";
+
 export function createManualRedaction(canvas, onChange) {
 
     const ctx = canvas.getContext("2d");
@@ -16,6 +18,8 @@ export function createManualRedaction(canvas, onChange) {
     let start = null;
     let pointerId = null;
     let nextId = 1;
+    const detectedValues = new Map();
+    let showValues = true;
 
     function el(tag, text, parent) {
 
@@ -69,6 +73,10 @@ export function createManualRedaction(canvas, onChange) {
         restoreAll
     );
 
+    const valueButton = button("Afficher les valeurs originales", panel, () => {
+        showValues = !showValues;
+        controls();
+    });
     const list = el("div", "", panel);
     list.className = "mask-list";
 
@@ -272,7 +280,7 @@ export function createManualRedaction(canvas, onChange) {
             FACE: "Visage", MANUEL: "Masque manuel",
             PHONE: "Téléphone", PHONE_NUMBER: "Téléphone"
         };
-        return labels[String(type).toUpperCase()] || type;
+        return labels[String(type).toUpperCase()] || labelFor(type);
     }
 
     function selectMask(id) {
@@ -293,6 +301,9 @@ export function createManualRedaction(canvas, onChange) {
     function controls() {
 
         toggle.disabled = !baseline;
+        valueButton.disabled = !baseline || !detectedValues.size;
+        valueButton.textContent = showValues ? "Masquer les valeurs originales" : "Afficher les valeurs originales";
+        valueButton.setAttribute("aria-pressed", String(showValues));
         undo.disabled = !baseline || !history.length;
         redo.disabled = !baseline || !future.length;
         restore.disabled = !baseline;
@@ -327,10 +338,9 @@ export function createManualRedaction(canvas, onChange) {
                 row.classList.add("mask-selected");
             }
 
-            const label =
-                "#" + mask.id + " - " +
-                displayType(mask.type) + " - " +
-                (mask.active ? "Actif" : "Retiré");
+            const label = displayType(mask.type)
+                + (showValues && detectedValues.has(mask.id) ? " : " + detectedValues.get(mask.id) : "")
+                + (mask.active ? "" : " (Retiré)");
 
             const selectButton = button(label, row, () => {
                 selectMask(mask.id);
@@ -606,6 +616,8 @@ export function createManualRedaction(canvas, onChange) {
         enabled = false;
         strict = true;
         nextId = 1;
+        detectedValues.clear();
+        showValues = true;
 
         info.textContent = "";
         count.textContent = "0";
@@ -624,14 +636,17 @@ export function createManualRedaction(canvas, onChange) {
                 originalCanvas.height
             );
 
-        automatic = regions.map(region => ({
-            id: nextId++,
+        automatic = regions.map(region => {
+            const id = nextId++;
+            if (typeof region.value === "string" && region.value) detectedValues.set(id, region.value);
+            return {
+            id,
             source: "automatic",
             type: region.type,
             severity: region.severity,
             active: true,
             bbox: clone(region.bbox)
-        }));
+        }; });
 
         masks = clone(automatic);
 
