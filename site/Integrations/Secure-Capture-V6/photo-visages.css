@@ -1,0 +1,48 @@
+.photo-header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.photo-header h1{margin-bottom:5px}
+.photo-header p{margin:0 0 16px;color:#cbd5e1}
+.photo-back{display:inline-block;text-decoration:none;background:#334155}
+.photo-import{margin-top:0}
+.photo-import.is-dragging{outline:2px solid #34d399}
+.photo-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:16px;align-items:start}
+.photo-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.photo-panel{min-width:0;padding:14px;overflow:hidden}
+.photo-panel h2{margin:0 0 8px}
+.photo-panel .hint{font-size:13px;min-height:32px;margin:0 0 10px}
+.photo-stage{position:relative;width:100%;background:#101827}
+#photoOriginal,#photoProtected{width:100%;height:auto;display:block;background:transparent}
+#photoOverlay{position:absolute;inset:0;width:100%;height:100%;background:transparent;touch-action:none;cursor:pointer}
+#photoOverlay.manual{cursor:crosshair}
+.photo-options{margin:0;padding:14px;min-width:0}
+.photo-options h2{margin:0 0 12px}
+.photo-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.photo-stats div{padding:10px;background:#0f1a2a;border:1px solid #334155;border-radius:8px;display:grid;gap:3px}
+.photo-stats strong{color:#34d399;font-size:23px}
+.photo-stats span{font-size:13px;color:#cbd5e1}
+.photo-small-tools{gap:7px;margin-bottom:10px}
+.photo-small-tools button{font-size:12px;padding:8px}
+button.secondary{background:#334155}
+#photoManual{width:100%;font-size:14px}
+#photoManual[aria-pressed=true]{background:#b45309}
+.photo-zones{max-height:300px;overflow:auto;display:grid;gap:7px;margin:12px 0}
+.photo-zone{display:flex;align-items:center;gap:8px;border:1px solid #334155;background:#101827;padding:8px;border-radius:7px}
+.photo-zone label{flex:1;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
+.photo-zone input,.photo-validation input,.effect-options input{accent-color:#34d399}
+.photo-zone button{font-size:12px;padding:6px 8px;background:#334155}
+.photo-options fieldset{margin:14px 0;padding:10px;border:1px solid #334155;border-radius:8px}
+.photo-options legend{font-weight:bold;font-size:14px}
+.effect-options{display:grid;gap:9px}
+.effect-options label{display:flex;gap:8px;align-items:center}
+#photoStrengthBox label{display:flex;justify-content:space-between;font-size:14px}
+#photoStrength{width:100%;accent-color:#34d399}
+.photo-validation{display:flex;gap:9px;align-items:flex-start;margin:12px 0 18px;font-size:14px}
+#photoExportStatus{color:#a7f3d0;min-height:1.5em}
+#photoStatus{min-height:1.5em}
+@media(max-width:1100px){.photo-editor{grid-template-columns:minmax(0,1fr)}.photo-options{display:block}}
+@media(max-width:700px){.photo-compare{grid-template-columns:minmax(0,1fr)}.photo-panel .hint{min-height:auto}}
+
+.photo-zone-symbol{flex-wrap:wrap}
+.symbol-editor{flex:1 0 100%;display:grid;grid-template-columns:1fr;gap:6px;min-width:0}
+.symbol-editor select,.symbol-editor input{width:100%;min-width:0;color:#e2e8f0;background:#172235;border:1px solid #475569;border-radius:6px;padding:8px;font:inherit;font-size:13px}
+.symbol-editor select:focus-visible,.symbol-editor input:focus-visible{outline:2px solid #34d399;outline-offset:1px}
+.photo-zone-symbol .symbol-editor input[hidden]{display:none}

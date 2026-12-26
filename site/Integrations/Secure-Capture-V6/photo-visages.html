@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Photos et visages — Quincy Confidentiel</title>
+<link rel="stylesheet" href="secure-capture.css?v=20261224-v72">
+<link rel="stylesheet" href="photo-visages.css?v=20261226-v74">
+</head>
+<body>
+<main>
+<header class="photo-header">
+    <div><h1>QUINCY CONFIDENTIEL</h1><p>Photos et visages</p></div>
+    <a class="button photo-back" href="index.html">Images, captures et documents</a>
+</header>
+<section class="review photo-import" id="photoDrop" aria-label="Importer une photo">
+    <div class="toolbar">
+        <label class="button photo-file-label">Importer une photo<input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+        <button id="photoDetect" type="button" disabled>Détecter les visages</button>
+        <button id="photoClear" type="button" class="secondary" disabled>Effacer</button>
+    </div>
+    <p class="hint">Glissez une photo ici ou collez-la avec Ctrl + V. PNG, JPG, WebP et AVIF. Le fichier reste dans votre navigateur.</p>
+    <p id="photoStatus" role="status" aria-live="polite">Importez une photo pour commencer.</p>
+    <progress id="photoProgress" aria-label="Détection en cours" hidden></progress>
+</section>
+<p class="notice"><strong>Protection des visages uniquement.</strong> Le mode ne recherche pas de texte, de plaques, ni d'autres données sensibles. Le floutage et la pixellisation ne garantissent pas l’anonymat ; pour une confidentialité renforcée, utilisez le masquage opaque.</p>
+<section id="photoWorkspace" class="photo-editor" hidden>
+    <div class="photo-compare">
+        <article class="photo-panel">
+            <h2>Photo originale</h2>
+            <p class="hint">Cliquez sur un cadre pour sélectionner un visage.</p>
+            <div class="photo-stage" id="photoStage">
+                <canvas id="photoOriginal" aria-label="Photo originale"></canvas>
+                <canvas id="photoOverlay" tabindex="0" aria-label="Zones sélectionnables. Utilisez aussi les cases à cocher de la liste."></canvas>
+            </div>
+        </article>
+        <article class="photo-panel">
+            <h2>Photo protégée</h2>
+            <p class="hint">Aperçu du fichier exporté, sans cadres de sélection.</p>
+            <canvas id="photoProtected" aria-label="Photo avec les visages protégés"></canvas>
+        </article>
+    </div>
+    <aside class="review photo-options">
+        <h2>Visages et zones</h2>
+        <div class="photo-stats">
+            <div><strong id="photoFaceCount">0</strong><span>Détectés</span></div>
+            <div><strong id="photoSelectedCount">0</strong><span>Protégés</span></div>
+        </div>
+        <div class="toolbar photo-small-tools">
+            <button type="button" id="photoAll" class="secondary" disabled>Tout sélectionner</button>
+            <button type="button" id="photoNone" class="secondary" disabled>Tout désélectionner</button>
+        </div>
+        <button id="photoManual" type="button" aria-pressed="false" disabled>Ajouter une zone manuelle</button>
+        <p class="hint" id="photoManualHint" hidden>Dessinez un rectangle sur la photo originale. Utilisez ce mode pour les visages non détectés.</p>
+        <fieldset>
+            <legend>Type de protection</legend>
+            <div class="effect-options">
+                <label><input type="radio" name="effect" value="blur" checked> Floutage</label>
+                <label><input type="radio" name="effect" value="pixel"> Pixellisation</label>
+                <label><input type="radio" name="effect" value="opaque"> Masque opaque</label>
+                <label><input type="radio" name="effect" value="symbol"> Symboles et lettres</label>
+            </div>
+        </fieldset>
+        <div id="photoStrengthBox">
+            <label for="photoStrength">Intensité : <output id="photoStrengthValue">80 %</output></label>
+            <input id="photoStrength" type="range" min="25" max="100" step="5" value="80">
+        </div>
+        <p id="photoEffectHint" class="hint">Les visages sélectionnés seront floutés.</p>
+        <div id="photoZones" class="photo-zones" aria-label="Liste des zones"></div>
+    </aside>
+</section>
+<section class="review photo-export" id="photoExport" hidden>
+    <h2>Vérification et export</h2>
+    <p id="photoReviewInfo" class="hint"></p>
+    <label class="photo-validation"><input id="photoReview" type="checkbox" disabled> J'ai examiné toute la photo et choisi les visages que je souhaite laisser visibles.</label>
+    <div class="toolbar">
+        <button id="photoDownload" type="button" disabled>Exporter en PNG</button>
+        <button id="photoCopy" type="button" disabled>Copier la photo protégée</button>
+    </div>
+    <p id="photoExportStatus" role="status" aria-live="polite"></p>
+</section>
+<footer>Quincy Reboot — traitement local, sans abonnement.</footer>
+</main>
+<script type="module" src="photo-visages.mjs?v=20261226-v74"></script>
+</body>
+</html>
