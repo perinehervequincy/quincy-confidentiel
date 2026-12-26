@@ -65,3 +65,31 @@ export function redactText(text, findings) {
 export function isOnlyMarker(value) {
   return value.includes(MARKER) && !value.split(MARKER).join("").trim();
 }
+
+/* A deliberately narrow export exception: only an explicitly removed original
+   contact mask, with the same recognized value and location. */
+export function contactFamily(region) {
+    if (!region || region.severity === "critical") return null;
+    const types = [...new Set([region.type, ...(region.types || [])])];
+    const families = types.map(type => {
+        const key = String(type || "").toUpperCase().replace(/^NER_/, "");
+        if (["GIVENNAME", "FIRSTNAME", "SURNAME", "LASTNAME", "PERSON_NAME", "NAME_CANDIDATE", "NAME"].includes(key)) return "name";
+        if (["EMAIL", "EMAIL_ADDRESS", "EMAILADDRESS"].includes(key)) return "email";
+        return null;
+    });
+    return families[0] && families.every(family => family === families[0]) ? families[0] : null;
+}
+export function explicitlyAllowed(region, exceptions) {
+    const family = contactFamily(region);
+    const normalize = value => typeof value === "string" ? value.normalize("NFC").trim().replace(/\s+/gu, " ") : "";
+    const value = normalize(region.value), b = region.bbox;
+    if (!family || !value || !b || ![b.x0,b.y0,b.x1,b.y1].every(Number.isFinite) || b.x1 <= b.x0 || b.y1 <= b.y0) return false;
+    return exceptions.some(exception => {
+        if (contactFamily(exception) !== family || normalize(exception.value) !== value) return false;
+        const a = exception.bbox;
+        if (!a || ![a.x0,a.y0,a.x1,a.y1].every(Number.isFinite)) return false;
+        const intersection = Math.max(0, Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+        const coverage = intersection/((b.x1-b.x0)*(b.y1-b.y0));
+        return coverage >= 0.8 && b.x0>=a.x0-8 && b.y0>=a.y0-8 && b.x1<=a.x1+8 && b.y1<=a.y1+8;
+    });
+}

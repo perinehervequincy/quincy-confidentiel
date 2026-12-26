@@ -1,7 +1,7 @@
 import {scanExtended as initialScan} from "../../NLP/hybrid-capture-v5.mjs";
 import {scanExtended as checkScan} from "./Verification/NLP/hybrid-capture-v5.mjs";
-import {scanWithAliases,renderFindings,redactText,isOnlyMarker} from "./capture-utils.mjs?v=20261224-v7";
-import {importDocument} from "./document-import.mjs?v=20261224-v7";
+import {scanWithAliases,renderFindings,redactText,isOnlyMarker} from "./capture-utils.mjs?v=20261224-v72";
+import {importDocument} from "./document-import.mjs?v=20261224-v72";
 export function setupTextMode({getClassifier,imageBusy}) {
   const $=id=>document.getElementById(id);
   const input=$("textOriginal"),out=$("textProtected"),status=$("textStatus");

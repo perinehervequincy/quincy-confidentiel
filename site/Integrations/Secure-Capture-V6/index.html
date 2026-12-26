@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy"
 content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Quincy Confidentiel</title>
-<link rel="stylesheet" href="secure-capture.css?v=20261224-v7b">
+<link rel="stylesheet" href="secure-capture.css?v=20261224-v72">
 </head>
 <body>
 
@@ -184,7 +184,7 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
     </button>
 
     <p>
-        Informations residuelles :
+        Zones résiduelles non autorisées :
         <strong id="residualCount">-</strong>
     </p>
 
@@ -193,7 +193,7 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
             <input type="checkbox"
                 id="humanValidation" disabled>
             J'ai examine toute la capture protegee
-            et verifie les informations confidentielles.
+            et vérifié les informations confidentielles. J’accepte les éventuelles exceptions volontaires affichées.
         </label>
     </p>
 
@@ -204,6 +204,7 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
     <button id="copyButton" disabled>
         Copier la capture protegee
     </button>
+<p id="copyFeedback" class="hint" role="status" aria-live="polite"></p>
 
     <p class="hint">
         Toute modification des masques annule
@@ -254,7 +255,7 @@ content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'se
 </main>
 
 <script src="../../Vendor/Tesseract/tesseract.min.js"></script>
-<script type="module" src="secure-capture.mjs?v=20261224-v7b"></script>
+<script type="module" src="secure-capture.mjs?v=20261226-v72a"></script>
 
 </body>
 </html>

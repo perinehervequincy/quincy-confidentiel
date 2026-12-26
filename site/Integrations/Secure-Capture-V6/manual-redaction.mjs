@@ -1,4 +1,4 @@
-import { labelFor } from "./capture-utils.mjs?v=20261224-v7";
+import { labelFor, contactFamily } from "./capture-utils.mjs?v=20261224-v72";
 
 export function createManualRedaction(canvas, onChange) {
 
@@ -195,11 +195,14 @@ export function createManualRedaction(canvas, onChange) {
 
         if (!active && !canEdit(mask)) return;
 
-        if (!active && !confirmChange(mask)) return;
+        if (!active && mask.source === "automatic" && contactFamily(mask) && !strict) {
+            if (!window.confirm("Autoriser cette information (" + displayType(mask.type) + ") à rester visible dans le PNG exporté ? Elle sera indiquée comme exception volontaire. Les autres données restent contrôlées.")) return;
+        } else if (!active && !confirmChange(mask)) return;
 
         checkpoint();
 
         mask.active = active;
+        mask.exportAllowed = !active && !strict && mask.source === "automatic" && !!contactFamily(mask);
 
         refresh();
     }
@@ -340,7 +343,7 @@ export function createManualRedaction(canvas, onChange) {
 
             const label = displayType(mask.type)
                 + (showValues && detectedValues.has(mask.id) ? " : " + detectedValues.get(mask.id) : "")
-                + (mask.active ? "" : " (Retiré)");
+                + (mask.active ? "" : mask.exportAllowed && !strict ? " (Visible autorisé)" : " (Retiré)");
 
             const selectButton = button(label, row, () => {
                 selectMask(mask.id);
@@ -446,8 +449,8 @@ export function createManualRedaction(canvas, onChange) {
 
             if (!window.confirm(
                 "Le mode flexible autorise la " +
-                "revelation de donnees confidentielles. " +
-                "Verification obligatoire. Continuer ?"
+                "revelation volontaire des noms, prenoms et e-mails. " +
+                "Les secrets critiques et autres données restent bloqués. Continuer ?"
             )) {
 
                 controls();
@@ -643,6 +646,7 @@ export function createManualRedaction(canvas, onChange) {
             id,
             source: "automatic",
             type: region.type,
+            types: [...(region.types || [region.type])],
             severity: region.severity,
             active: true,
             bbox: clone(region.bbox)
@@ -658,6 +662,19 @@ export function createManualRedaction(canvas, onChange) {
     return {
         prepare,
         reset,
+
+        getAuthorizedExceptions() {
+            if (strict) return [];
+            if (pointerId !== null) throw new Error("MASK_EDIT_IN_PROGRESS");
+            return masks.filter(mask => mask.source === "automatic" && !mask.active && mask.exportAllowed)
+                .map(mask => {
+                    const original = automatic.find(item => item.id === mask.id);
+                    if (!original || !contactFamily(original)) return null;
+                    const value = detectedValues.get(mask.id);
+                    if (!value) return null;
+                    return {...clone(original), value};
+                }).filter(Boolean);
+        },
 
         getActiveRegions() {
 

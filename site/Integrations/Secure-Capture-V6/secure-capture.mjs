@@ -1,4 +1,4 @@
-import { mapSensitiveRegions as verifyOCRRegions } from "./Verification/OCR/ocr-hybrid-v7.mjs?v=20261224-v7b";
+import { mapSensitiveRegions as verifyOCRRegions } from "./Verification/OCR/ocr-hybrid-v7.mjs?v=20261224-v72";
 import { getLocalClassifier } from "./local-ai.mjs";
 import {
     detectFaces
@@ -6,19 +6,19 @@ import {
 
 import {
     createManualRedaction
-} from "./manual-redaction.mjs?v=20261224-v7b";
+} from "./manual-redaction.mjs?v=20261224-v72";
 
 import {
     extractOCRWords,
     mapSensitiveRegions
-} from "../../OCR/ocr-hybrid-v7.mjs?v=20261224-v7b";
+} from "../../OCR/ocr-hybrid-v7.mjs?v=20261224-v72";
 
 import {
     redactPixels
 } from "../../Core/Redaction/image-redactor.mjs";
 
-import { labelFor, renderFindings } from "./capture-utils.mjs?v=20261224-v7b";
-import { setupTextMode } from "./text-mode.mjs?v=20261224-v7b";
+import { labelFor, renderFindings, explicitlyAllowed } from "./capture-utils.mjs?v=20261224-v72";
+import { setupTextMode } from "./text-mode.mjs?v=20261224-v72";
 
 const $ = id => document.getElementById(id);
 
@@ -135,7 +135,7 @@ function invalidateReview() {
     reviewedRevision = -1;
 
     $("humanValidation").checked = false;
-    $("residualCount").textContent = "-";
+    $("copyFeedback").textContent = ""; $("residualCount").textContent = "-";
 
     securityMessage(
         "Nouvelle vérification obligatoire."
@@ -288,7 +288,9 @@ async function verifyProtectedCapture() {
             " | mots peu fiables : " + scan.low_confidence_words +
             " | analyse IA : " + (scan.nlp_complete ? "terminée" : "incomplète");
         panel.append(summary);
-        const results = [...scan.regions, ...vision.regions];
+        const exceptions = manual.getAuthorizedExceptions();
+        const allowed = scan.regions.filter(region => explicitlyAllowed(region, exceptions));
+        const results = [...scan.regions.filter(region => !explicitlyAllowed(region, exceptions)), ...vision.regions];
         const list = document.createElement("div");
         list.className = "findings-list";
         if (results.length) {
@@ -304,12 +306,24 @@ async function verifyProtectedCapture() {
             });
             panel.append(reveal);
         }
-        renderFindings(list, results, false);
+        if (!results.length && allowed.length) list.textContent = "Aucune zone résiduelle non autorisée.";
+        else renderFindings(list, results, false);
         panel.append(list);
+        if (allowed.length) {
+            const heading = document.createElement("h3");
+            heading.textContent = "Exceptions volontaires : informations qui resteront visibles";
+            panel.append(heading);
+            const approvedList = document.createElement("div");
+            approvedList.className = "findings-list";
+            renderFindings(approvedList, allowed, true);
+            panel.append(approvedList);
+            const notice = document.createElement("p");
+            notice.textContent = "Ces informations seront visibles dans le PNG exporté. Confirmez votre choix et vérifiez l’intégralité de l’image.";
+            panel.append(notice);
+        }
         $("exportPanel").appendChild(panel);
 
-        const residual =
-            scan.detected_count + vision.face_count;
+        const residual = results.length + Math.max(0, scan.detected_count - scan.regions.length);
 
         $("residualCount").textContent =
             String(residual);
@@ -334,7 +348,7 @@ async function verifyProtectedCapture() {
 
             securityMessage(
                 residual +
-                " information(s) residuelle(s). Export bloque.",
+                " zone(s) résiduelle(s) non autorisée(s). Export bloqué.",
                 "blocked"
             );
 
@@ -351,8 +365,8 @@ async function verifyProtectedCapture() {
         reviewedRevision = revision;
 
         securityMessage(
-            "Aucune donnee residuelle detectee. " +
-            "Verification humaine obligatoire.",
+            allowed.length ? allowed.length + " zone(s) volontairement autorisée(s) à rester visibles. Aucune autre donnée détectée. Confirmez votre relecture et les exceptions."
+            : "Aucune donnée résiduelle détectée. Vérification humaine obligatoire.",
             "verified"
         );
 
@@ -459,7 +473,7 @@ async function copyProtectedPNG() {
             })
         ]);
 
-        status("Capture protegee copiee.");
+        status("Capture protegee copiee."); $("copyFeedback").textContent = "Capture protegee copiee. Collez-la dans une application compatible avec les images.";
 
     } catch {
 
